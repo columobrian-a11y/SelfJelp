@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>betterjoshua — Progress</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="progress">
+
+<div class="shell">
+  <nav class="sidebar">
+    <div class="brand">better<span>joshua</span></div>
+    <ul class="nav-links">
+      <li><a href="index.html" data-nav="today">📓 Today</a></li>
+      <li><a href="calendar.html" data-nav="calendar">🗓️ Calendar</a></li>
+      <li><a href="progress.html" data-nav="progress">📈 Progress</a></li>
+      <li><a href="settings.html" data-nav="settings">⚙️ Settings</a></li>
+    </ul>
+    <div class="sidebar-footer">Stored privately in this browser only.</div>
+  </nav>
+
+  <div class="topbar">
+    <div class="brand">better<span>joshua</span></div>
+    <nav>
+      <a href="index.html">Today</a>
+      <a href="calendar.html">Calendar</a>
+      <a href="progress.html">Progress</a>
+      <a href="settings.html">Settings</a>
+    </nav>
+  </div>
+
+  <main class="page">
+    <div class="page-header">
+      <div>
+        <h1>Progress</h1>
+        <p style="margin:0;">The last 30 days at a glance, plus every photo you've logged.</p>
+      </div>
+    </div>
+
+    <div class="stats-grid" id="statsGrid"><!-- filled by JS --></div>
+
+    <section class="card">
+      <div class="card-title"><span class="icon">📈</span><h2>Mood &amp; sleep quality — last 30 days</h2></div>
+      <canvas id="trendChart" class="chart" width="900" height="220"></canvas>
+      <div class="cal-legend">
+        <span class="swatch"><span class="dot" style="background: var(--accent-amber);"></span> Mood (1-10)</span>
+        <span class="swatch"><span class="dot" style="background: var(--accent-blue);"></span> Sleep quality (1-5, scaled)</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span class="icon">📷</span><h2>Photo timeline</h2></div>
+      <div class="photo-grid" id="timelineGrid"><!-- filled by JS --></div>
+      <div class="empty-state" id="noPhotos" style="display:none;">No photos logged yet — add some from Today's entry.</div>
+    </section>
+
+  </main>
+</div>
+
+<script src="app.js"></script>
+<script>
+/* ---------------------------------------------------------------------
+   PAGE LOGIC — Progress
+   1. Stat boxes (streaks, averages, totals)
+   2. A hand-rolled canvas line chart (no external chart library, so the
+      site has zero build step — just plain <script> tags)
+   3. A photo timeline pulled from every saved entry, newest first
+   ------------------------------------------------------------------- */
+
+const entries = loadAllEntries();
+
+/* ---- 1. Stat boxes ---------------------------------------------------- */
+function renderStats() {
+  const totalDays = Object.keys(entries).length;
+  const totalPhotos = Object.values(entries).reduce((sum, e) => sum + (e.photos ? e.photos.length : 0), 0);
+  const avgMood = averageMood(entries, 30);
+
+  const stats = [
+    { label: 'Current streak', value: `${currentStreak(entries)}d` },
+    { label: 'Longest streak', value: `${longestStreak(entries)}d` },
+    { label: 'Avg mood (30d)', value: avgMood === null ? '—' : avgMood },
+    { label: 'Days logged', value: totalDays },
+    { label: 'Photos taken', value: totalPhotos },
+  ];
+
+  const grid = document.getElementById('statsGrid');
+  grid.innerHTML = stats.map(s => `
+    <div class="stat-box">
+      <div class="stat-value">${s.value}</div>
+      <div class="stat-label">${s.label}</div>
+    </div>
+  `).join('');
+}
+
+/* ---- 2. Trend chart (plain canvas, no library) ------------------------ */
+function renderChart() {
+  const canvas = document.getElementById('trendChart');
+  // Match the canvas's internal resolution to its displayed size so lines
+  // stay crisp on high-DPI screens.
+  const ratio = window.devicePixelRatio || 1;
+  const displayWidth = canvas.clientWidth || 900;
+  canvas.width = displayWidth * ratio;
+  canvas.height = 220 * ratio;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(ratio, ratio);
+  const W = displayWidth, H = 220;
+  const padding = { top: 16, right: 16, bottom: 24, left: 16 };
+
+  // Build the last 30 days of data, oldest -> newest (left to right)
+  const days = [];
+  const cursor = new Date();
+  cursor.setDate(cursor.getDate() - 29);
+  for (let i = 0; i < 30; i++) {
+    const ds = toDateStr(cursor);
+    const e = entries[ds];
+    days.push({
+      date: ds,
+      mood: e && typeof e.mood === 'number' ? e.mood : null,          // 1-10
+      sleep: e && e.sleep && typeof e.sleep.quality === 'number' ? e.sleep.quality * 2 : null, // scaled to 1-10
+    });
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  ctx.clearRect(0, 0, W, H);
+
+  // gridlines
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  for (let g = 0; g <= 4; g++) {
+    const y = padding.top + (H - padding.top - padding.bottom) * (g / 4);
+    ctx.beginPath();
+    ctx.moveTo(padding.left, y);
+    ctx.lineTo(W - padding.right, y);
+    ctx.stroke();
+  }
+
+  function plot(key, color) {
+    const usable = days.filter(d => d[key] !== null);
+    if (usable.length < 2) return; // not enough data to draw a line yet
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    let started = false;
+    days.forEach((d, i) => {
+      if (d[key] === null) { started = false; return; }
+      const x = padding.left + (W - padding.left - padding.right) * (i / (days.length - 1));
+      const y = H - padding.bottom - (H - padding.top - padding.bottom) * (d[key] / 10);
+      if (!started) { ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+    });
+    ctx.stroke();
+  }
+
+  plot('sleep', getComputedStyle(document.documentElement).getPropertyValue('--accent-blue').trim() || '#6FA8D8');
+  plot('mood', getComputedStyle(document.documentElement).getPropertyValue('--accent-amber').trim() || '#E8A33D');
+
+  const anyData = days.some(d => d.mood !== null || d.sleep !== null);
+  if (!anyData) {
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.font = '13px monospace';
+    ctx.fillText('No data yet — log a few days to see your trend.', padding.left, H / 2);
+  }
+}
+
+/* ---- 3. Photo timeline -------------------------------------------------- */
+function renderTimeline() {
+  const grid = document.getElementById('timelineGrid');
+  const items = [];
+  Object.keys(entries).sort().reverse().forEach(dateStr => {
+    (entries[dateStr].photos || []).forEach(photo => {
+      items.push({ dateStr, photo });
+    });
+  });
+
+  document.getElementById('noPhotos').style.display = items.length ? 'none' : 'block';
+  grid.innerHTML = items.map(item => `
+    <a class="photo-tile" href="index.html?date=${item.dateStr}" title="Open ${item.dateStr}">
+      <img src="${item.photo.dataUrl}" alt="Progress photo from ${item.dateStr}">
+      <div class="photo-date">${item.dateStr}</div>
+    </a>
+  `).join('');
+}
+
+renderStats();
+renderChart();
+renderTimeline();
+window.addEventListener('resize', renderChart);
+</script>
+</body>
+</html>

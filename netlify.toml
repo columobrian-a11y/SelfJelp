@@ -1,0 +1,15 @@
+# Netlify config for betterjoshua
+# This is a plain static site (HTML/CSS/JS, no build tools), so there's
+# nothing to compile — Netlify just needs to know where the files live.
+
+[build]
+  publish = "."
+
+# Optional but recommended: a couple of security headers.
+# Safe to delete this whole [[headers]] block if you don't want them.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>betterjoshua — Today</title>
+<meta name="description" content="A daily diary for sleep, health, mood, habits and activities.">
+
+<!-- Fonts: Fraunces (headings), Public Sans (body), JetBrains Mono (data/numbers) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css">
+</head>
+<!-- data-page must match this file's entry in the sidebar nav (data-nav) below,
+     so app.js can highlight the correct link. -->
+<body data-page="today">
+
+<div class="shell">
+
+  <!-- ============ SIDEBAR (desktop) ============
+       This same block is copied at the top of every page. To add/rename a
+       page: duplicate a <li>, change its href, text and data-nav value on
+       ALL pages (index.html, calendar.html, progress.html, settings.html). -->
+  <nav class="sidebar">
+    <div class="brand">better<span>joshua</span></div>
+    <ul class="nav-links">
+      <li><a href="index.html" data-nav="today">📓 Today</a></li>
+      <li><a href="calendar.html" data-nav="calendar">🗓️ Calendar</a></li>
+      <li><a href="progress.html" data-nav="progress">📈 Progress</a></li>
+      <li><a href="settings.html" data-nav="settings">⚙️ Settings</a></li>
+    </ul>
+    <div class="sidebar-footer">Stored privately in this browser only.</div>
+  </nav>
+
+  <!-- ============ TOPBAR (mobile only, see style.css section 7) ============ -->
+  <div class="topbar">
+    <div class="brand">better<span>joshua</span></div>
+    <nav>
+      <a href="index.html">Today</a>
+      <a href="calendar.html">Calendar</a>
+      <a href="progress.html">Progress</a>
+      <a href="settings.html">Settings</a>
+    </nav>
+  </div>
+
+  <main class="page">
+
+    <div class="page-header">
+      <div>
+        <h1>Today's entry <span class="pill" id="saveStatus" style="display:none;">Saved</span></h1>
+        <p id="dateLabel" style="font-family: var(--font-mono); font-size: 0.85rem; margin: 0;"></p>
+      </div>
+      <div style="display:flex; gap: 8px; align-items:center; flex-wrap: wrap;">
+        <button class="btn btn-ghost" id="prevDayBtn">← Prev day</button>
+        <input type="date" id="datePicker">
+        <button class="btn btn-ghost" id="nextDayBtn">Next day →</button>
+      </div>
+    </div>
+
+    <!-- ============ SLEEP ============ -->
+    <section class="card">
+      <div class="card-title"><span class="icon">🌙</span><h2>Sleep</h2></div>
+      <div class="field-row">
+        <label for="sleepHours">Hours slept</label>
+        <input type="number" id="sleepHours" min="0" max="24" step="0.25" placeholder="e.g. 7.5">
+      </div>
+      <div class="field-row">
+        <label for="sleepQuality">Sleep quality</label>
+        <select id="sleepQuality">
+          <option value="">— Select —</option>
+          <option value="1">1 — Terrible</option>
+          <option value="2">2 — Poor</option>
+          <option value="3">3 — OK</option>
+          <option value="4">4 — Good</option>
+          <option value="5">5 — Great</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- ============ HEALTH & EXERCISE ============ -->
+    <section class="card">
+      <div class="card-title"><span class="icon">🏃</span><h2>Health &amp; exercise</h2></div>
+      <div class="field-row">
+        <label for="exerciseDid">Did you exercise?</label>
+        <label class="habit-chip" id="exerciseChip">
+          <input type="checkbox" id="exerciseDid"> Yes, I moved today
+        </label>
+      </div>
+      <div class="field-row">
+        <label for="exerciseType">Type</label>
+        <input type="text" id="exerciseType" placeholder="e.g. Run, gym, swim, walk">
+      </div>
+      <div class="field-row">
+        <label for="exerciseMinutes">Duration (minutes)</label>
+        <input type="number" id="exerciseMinutes" min="0" step="5" placeholder="e.g. 30">
+      </div>
+      <div class="field-row">
+        <label for="exerciseNotes">Notes</label>
+        <input type="text" id="exerciseNotes" placeholder="How did it feel? Any aches, PBs...">
+      </div>
+    </section>
+
+    <!-- ============ MOOD ============ -->
+    <section class="card">
+      <div class="card-title"><span class="icon">🙂</span><h2>Mood</h2></div>
+      <div class="field-row">
+        <label for="moodRange">Rating <span id="moodValue" style="font-family:var(--font-mono); color:var(--accent-amber);"></span></label>
+        <input type="range" id="moodRange" min="1" max="10" step="1" value="5">
+      </div>
+    </section>
+
+    <!-- ============ HABITS ============
+         The chip list below is built by JS from your saved habit list
+         (edit habits on the Settings page). -->
+    <section class="card">
+      <div class="card-title"><span class="icon">✅</span><h2>Habits</h2></div>
+      <div class="habit-list" id="habitList"><!-- filled by JS --></div>
+    </section>
+
+    <!-- ============ ACTIVITIES ============ -->
+    <section class="card">
+      <div class="card-title"><span class="icon">🎯</span><h2>Activities</h2></div>
+      <textarea id="activities" placeholder="What did you get up to today? A quick log — e.g. Gym, grocery run, called mum, finished chapter 3..."></textarea>
+    </section>
+
+    <!-- ============ DIARY NOTES ============ -->
+    <section class="card">
+      <div class="card-title"><span class="icon">✍️</span><h2>Diary notes</h2></div>
+      <textarea id="notes" style="min-height: 160px;" placeholder="Free write. How are things really going?"></textarea>
+    </section>
+
+    <!-- ============ PHOTOS ============
+         Photos are resized in the browser (see resizeImageFile in the
+         script below) before being saved, to keep localStorage small. -->
+    <section class="card">
+      <div class="card-title"><span class="icon">📷</span><h2>Photos</h2></div>
+      <div class="photo-upload-row">
+        <input type="file" id="photoInput" accept="image/*" multiple>
+      </div>
+      <div class="photo-grid" id="photoGrid"><!-- filled by JS --></div>
+    </section>
+
+    <div style="display:flex; gap:12px; align-items:center; margin-top: 8px;">
+      <button class="btn btn-primary" id="saveBtn">💾 Save today's entry</button>
+      <span style="color: var(--text-faint); font-size: 0.8rem;">Autosaves are off on purpose — click Save when you're happy with the entry.</span>
+    </div>
+
+  </main>
+</div>
+
+<!-- app.js defines the shared storage/scoring helpers used below -->
+<script src="app.js"></script>
+<script>
+/* ---------------------------------------------------------------------
+   PAGE LOGIC — Today's Entry
+   This script:
+   1. Works out which date we're editing (today, or ?date=YYYY-MM-DD)
+   2. Loads that day's saved entry (if any) into the form
+   3. Wires up Save, Prev/Next day, and photo upload
+   ------------------------------------------------------------------- */
+
+// 1. Which date are we editing? Defaults to today, but you can jump to
+// any date via the calendar page (it links here with ?date=...).
+let activeDate = getParam('date') || todayStr();
+
+const els = {
+  dateLabel: document.getElementById('dateLabel'),
+  datePicker: document.getElementById('datePicker'),
+  prevDayBtn: document.getElementById('prevDayBtn'),
+  nextDayBtn: document.getElementById('nextDayBtn'),
+  saveStatus: document.getElementById('saveStatus'),
+  sleepHours: document.getElementById('sleepHours'),
+  sleepQuality: document.getElementById('sleepQuality'),
+  exerciseDid: document.getElementById('exerciseDid'),
+  exerciseChip: document.getElementById('exerciseChip'),
+  exerciseType: document.getElementById('exerciseType'),
+  exerciseMinutes: document.getElementById('exerciseMinutes'),
+  exerciseNotes: document.getElementById('exerciseNotes'),
+  moodRange: document.getElementById('moodRange'),
+  moodValue: document.getElementById('moodValue'),
+  habitList: document.getElementById('habitList'),
+  activities: document.getElementById('activities'),
+  notes: document.getElementById('notes'),
+  photoInput: document.getElementById('photoInput'),
+  photoGrid: document.getElementById('photoGrid'),
+  saveBtn: document.getElementById('saveBtn'),
+};
+
+let currentEntry = null;   // the entry object currently being edited
+let currentHabits = [];    // the user's configured habit list
+
+function loadDateIntoForm(dateStr) {
+  activeDate = dateStr;
+  currentEntry = getEntry(dateStr) || blankEntry();
+  currentHabits = loadHabits();
+
+  els.dateLabel.textContent = friendlyDate(dateStr);
+  els.datePicker.value = dateStr;
+
+  els.sleepHours.value = currentEntry.sleep.hours ?? '';
+  els.sleepQuality.value = currentEntry.sleep.quality ?? '';
+
+  els.exerciseDid.checked = !!currentEntry.exercise.did;
+  els.exerciseChip.classList.toggle('checked', els.exerciseDid.checked);
+  els.exerciseType.value = currentEntry.exercise.type || '';
+  els.exerciseMinutes.value = currentEntry.exercise.minutes ?? '';
+  els.exerciseNotes.value = currentEntry.exercise.notes || '';
+
+  els.moodRange.value = currentEntry.mood ?? 5;
+  els.moodValue.textContent = moodLabel(Number(els.moodRange.value));
+
+  els.activities.value = currentEntry.activities || '';
+  els.notes.value = currentEntry.notes || '';
+
+  renderHabits();
+  renderPhotos();
+  els.saveStatus.style.display = 'none';
+}
+
+function moodLabel(v) {
+  const faces = ['😞','😕','😐','🙂','😊','😄','😁','🤩','🚀','🏆'];
+  return `${v}/10 ${faces[Math.max(0, Math.min(9, v - 1))]}`;
+}
+
+function renderHabits() {
+  els.habitList.innerHTML = '';
+  if (currentHabits.length === 0) {
+    els.habitList.innerHTML = '<p style="color:var(--text-faint);">No habits set up yet — add some on the Settings page.</p>';
+    return;
+  }
+  currentHabits.forEach(habit => {
+    const checked = !!currentEntry.habits[habit.id];
+    const label = document.createElement('label');
+    label.className = 'habit-chip' + (checked ? ' checked' : '');
+    label.innerHTML = `<input type="checkbox" data-habit-id="${habit.id}" ${checked ? 'checked' : ''}> ${habit.name}`;
+    label.querySelector('input').addEventListener('change', (e) => {
+      currentEntry.habits[habit.id] = e.target.checked;
+      label.classList.toggle('checked', e.target.checked);
+    });
+    els.habitList.appendChild(label);
+  });
+}
+
+function renderPhotos() {
+  els.photoGrid.innerHTML = '';
+  (currentEntry.photos || []).forEach(photo => {
+    const tile = document.createElement('div');
+    tile.className = 'photo-tile';
+    tile.innerHTML = `
+      <img src="${photo.dataUrl}" alt="Progress photo">
+      <button class="photo-remove" title="Remove photo">✕</button>
+      <div class="photo-date">${friendlyDate(activeDate)}</div>
+    `;
+    tile.querySelector('.photo-remove').addEventListener('click', () => {
+      currentEntry.photos = currentEntry.photos.filter(p => p.id !== photo.id);
+      renderPhotos();
+    });
+    els.photoGrid.appendChild(tile);
+  });
+}
+
+/** Shrinks an uploaded image in the browser before we store it, so a
+ *  few years of photos don't blow past localStorage's ~5-10MB limit.
+ *  Resizes to a max width of 900px and re-encodes as JPEG at 70% quality. */
+function resizeImageFile(file, maxWidth = 900, quality = 0.7) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+els.moodRange.addEventListener('input', () => {
+  els.moodValue.textContent = moodLabel(Number(els.moodRange.value));
+});
+
+els.exerciseDid.addEventListener('change', () => {
+  els.exerciseChip.classList.toggle('checked', els.exerciseDid.checked);
+});
+
+els.photoInput.addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files || []);
+  for (const file of files) {
+    try {
+      const dataUrl = await resizeImageFile(file);
+      currentEntry.photos.push({ id: Date.now() + Math.random().toString(16).slice(2), dataUrl, caption: '' });
+    } catch (err) {
+      console.error('betterjoshua: could not read photo', err);
+    }
+  }
+  renderPhotos();
+  els.photoInput.value = '';
+});
+
+els.datePicker.addEventListener('change', () => {
+  saveFormIntoEntry(); // keep unsaved edits from being lost silently? -> actually just navigate
+  window.location.href = `index.html?date=${els.datePicker.value}`;
+});
+
+els.prevDayBtn.addEventListener('click', () => {
+  const d = new Date(activeDate + 'T00:00:00');
+  d.setDate(d.getDate() - 1);
+  window.location.href = `index.html?date=${toDateStr(d)}`;
+});
+
+els.nextDayBtn.addEventListener('click', () => {
+  const d = new Date(activeDate + 'T00:00:00');
+  d.setDate(d.getDate() + 1);
+  window.location.href = `index.html?date=${toDateStr(d)}`;
+});
+
+function saveFormIntoEntry() {
+  currentEntry.sleep.hours = els.sleepHours.value ? Number(els.sleepHours.value) : null;
+  currentEntry.sleep.quality = els.sleepQuality.value ? Number(els.sleepQuality.value) : null;
+
+  currentEntry.exercise.did = els.exerciseDid.checked;
+  currentEntry.exercise.type = els.exerciseType.value;
+  currentEntry.exercise.minutes = els.exerciseMinutes.value ? Number(els.exerciseMinutes.value) : null;
+  currentEntry.exercise.notes = els.exerciseNotes.value;
+
+  currentEntry.mood = Number(els.moodRange.value);
+  currentEntry.activities = els.activities.value;
+  currentEntry.notes = els.notes.value;
+  // habits + photos are already kept up to date on currentEntry directly
+}
+
+els.saveBtn.addEventListener('click', () => {
+  saveFormIntoEntry();
+  saveEntry(activeDate, currentEntry);
+  els.saveStatus.style.display = 'inline-block';
+  els.saveStatus.textContent = 'Saved ✓';
+  setTimeout(() => { els.saveStatus.style.display = 'none'; }, 2500);
+});
+
+// Go!
+loadDateIntoForm(activeDate);
+</script>
+</body>
+</html>

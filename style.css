@@ -1,0 +1,446 @@
+/* =========================================================================
+   betterjoshua — stylesheet
+   -------------------------------------------------------------------------
+   This file is organised in sections. If you want to change how the site
+   LOOKS, you almost always only need section 1 (DESIGN TOKENS). Everything
+   else reads its colours/fonts/spacing from those tokens, so changing a
+   token updates the whole site at once.
+
+   Sections:
+     1. Design tokens (colours, fonts, spacing) — EDIT ME FIRST
+     2. Reset / base element styles
+     3. Layout (sidebar + page shell)
+     4. Components (cards, buttons, form fields, tags/chips)
+     5. The colour-score "stamp" (used on calendar + streak badges)
+     6. Page-specific bits (calendar grid, photo gallery, charts)
+     7. Responsive (mobile) adjustments
+   ========================================================================= */
+
+
+/* -------------------------------------------------------------------------
+   1. DESIGN TOKENS
+   Change a value here and it updates everywhere it's used.
+   ------------------------------------------------------------------------- */
+:root {
+  /* --- Colour: "field journal at night" palette ---
+     A deep pine-ink background instead of the default black or cream,
+     with three accent colours used for the score system:
+     coral = low score, amber = mid score, green = high/growth score. */
+  --bg:            #12211D;   /* page background */
+  --surface:       #182F28;   /* card / panel background */
+  --surface-raised:#1E3A32;   /* hovered / active panel */
+  --rule:          #2A443C;   /* hairline rule colour, like ruled paper */
+  --rule-soft:     #22392F;   /* fainter rule, for internal dividers */
+
+  --text:          #EDE8DC;   /* primary text, warm paper-white */
+  --text-dim:      #A9B7AF;   /* secondary text */
+  --text-faint:    #6E8078;   /* placeholders, timestamps */
+
+  --accent-green:  #7CC79B;   /* high score / growth / success */
+  --accent-amber:  #E8A33D;   /* mid score / streaks / warmth */
+  --accent-coral:  #E2665A;   /* low score / gentle alert */
+  --accent-blue:   #6FA8D8;   /* informational accent (sleep etc) */
+
+  /* --- Type ---
+     Display  = Fraunces (a serif with texture, used sparingly for headings)
+     Body     = Public Sans (clean, very readable at small sizes)
+     Mono     = JetBrains Mono (dates, numbers, scores — the "logbook data" feel) */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body:    'Public Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono:    'JetBrains Mono', 'Courier New', monospace;
+
+  /* --- Spacing scale (use these instead of random px values) --- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  --sidebar-width: 220px;
+}
+
+/* -------------------------------------------------------------------------
+   2. RESET / BASE
+   ------------------------------------------------------------------------- */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* subtle paper grain across the whole page so the dark ink background
+   doesn't feel flat/digital — pure CSS, no image file needed */
+body {
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(255,255,255,0.02), transparent 40%),
+    radial-gradient(circle at 80% 90%, rgba(255,255,255,0.015), transparent 40%);
+  background-attachment: fixed;
+}
+
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0 0 var(--sp-2); }
+h1 { font-size: 2rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.4rem; }
+h3 { font-size: 1.1rem; color: var(--text-dim); font-weight: 500; }
+
+p { margin: 0 0 var(--sp-3); color: var(--text-dim); }
+
+a { color: var(--accent-green); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* visible keyboard focus everywhere — accessibility floor, don't remove */
+:focus-visible {
+  outline: 2px solid var(--accent-amber);
+  outline-offset: 2px;
+}
+
+button { font-family: inherit; cursor: pointer; }
+
+/* respect reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* -------------------------------------------------------------------------
+   3. LAYOUT — sidebar nav + main content shell
+   Every page uses the same shell:
+     <div class="shell">
+       <nav class="sidebar">...</nav>
+       <main class="page">...</main>
+     </div>
+   ------------------------------------------------------------------------- */
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--rule);
+  padding: var(--sp-5) var(--sp-4);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.brand {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.4rem;
+  margin-bottom: var(--sp-6);
+  color: var(--text);
+}
+.brand span { color: var(--accent-green); font-style: normal; }
+
+.nav-links { list-style: none; margin: 0; padding: 0; flex: 1; }
+.nav-links li { margin-bottom: var(--sp-1); }
+.nav-links a {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-sm);
+  color: var(--text-dim);
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.nav-links a:hover { background: var(--surface-raised); color: var(--text); }
+.nav-links a.active {
+  background: var(--surface-raised);
+  color: var(--accent-green);
+  font-weight: 600;
+}
+
+.sidebar-footer {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-faint);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--rule-soft);
+}
+
+.page {
+  flex: 1;
+  padding: var(--sp-6) var(--sp-7);
+  max-width: 980px;
+}
+
+.page-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-6);
+  padding-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--rule);
+}
+
+/* mobile top bar (hidden on desktop, shown under 800px — see section 7) */
+.topbar { display: none; }
+
+/* -------------------------------------------------------------------------
+   4. COMPONENTS
+   ------------------------------------------------------------------------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-5);
+  margin-bottom: var(--sp-5);
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+.card-title .icon { font-size: 1.2rem; }
+
+/* ruled-paper style field rows inside the diary form */
+.field-row {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-3) 0;
+  border-bottom: 1px dashed var(--rule-soft);
+}
+.field-row:last-child { border-bottom: none; }
+.field-row label { color: var(--text-dim); font-size: 0.9rem; }
+
+input[type=text], input[type=number], input[type=date], textarea, select {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: var(--sp-2) var(--sp-3);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+}
+textarea { resize: vertical; min-height: 80px; font-family: var(--font-body); }
+input:focus, textarea:focus, select:focus { border-color: var(--accent-green); }
+
+input[type=range] { width: 100%; accent-color: var(--accent-amber); }
+
+/* buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  background: var(--surface-raised);
+  border: 1px solid var(--rule);
+  color: var(--text);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+.btn:hover { background: var(--rule); }
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--accent-green); border-color: var(--accent-green); color: #0E1D18; }
+.btn-primary:hover { background: #8fd4ab; }
+.btn-danger { background: transparent; border-color: var(--accent-coral); color: var(--accent-coral); }
+.btn-danger:hover { background: rgba(226,102,90,0.12); }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--text-dim); }
+.btn-ghost:hover { background: var(--surface-raised); color: var(--text); }
+
+/* habit checklist "chips" */
+.habit-list { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.habit-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: var(--sp-1) var(--sp-3);
+  font-size: 0.85rem;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.habit-chip input { accent-color: var(--accent-green); }
+.habit-chip.checked {
+  background: rgba(124,199,155,0.12);
+  border-color: var(--accent-green);
+  color: var(--accent-green);
+}
+
+/* small status pill, e.g. "saved" confirmation */
+.pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(124,199,155,0.15);
+  color: var(--accent-green);
+  border: 1px solid rgba(124,199,155,0.35);
+}
+
+/* -------------------------------------------------------------------------
+   5. THE COLOUR-SCORE "STAMP"
+   This is the site's signature visual: every day gets scored 0-100 and
+   rendered as a small stamped square, like an ink-graded logbook entry.
+   Colour flows coral (low) -> amber (mid) -> green (high) and each stamp
+   gets a tiny deterministic rotation so the grid feels hand-marked
+   rather than machine-perfect. See getScoreColor() / hashRotation() in
+   app.js for how the colour/rotation are computed.
+   ------------------------------------------------------------------------- */
+.stamp {
+  --stamp-color: var(--text-faint); /* overridden inline per day via style="" */
+  --stamp-rotate: 0deg;             /* overridden inline per day */
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255,255,255,0.18), transparent 55%),
+    var(--stamp-color);
+  transform: rotate(var(--stamp-rotate));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: rgba(0,0,0,0.55);
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 1px 0 rgba(0,0,0,0.15);
+}
+.stamp:hover { transform: rotate(0deg) scale(1.06); box-shadow: 0 4px 10px rgba(0,0,0,0.35); z-index: 2; }
+.stamp.empty {
+  background: var(--surface);
+  border: 1px dashed var(--rule);
+  color: var(--text-faint);
+}
+.stamp.today { outline: 2px solid var(--text); outline-offset: 2px; }
+.stamp.outside { opacity: 0.25; pointer-events: none; }
+.stamp .day-num { font-size: 0.8rem; font-weight: 700; line-height: 1; }
+.stamp .day-score { font-size: 0.6rem; opacity: 0.85; }
+
+/* -------------------------------------------------------------------------
+   6. PAGE-SPECIFIC BITS
+   ------------------------------------------------------------------------- */
+
+/* --- calendar grid --- */
+.cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--sp-4); }
+.cal-nav .month-label { font-family: var(--font-mono); font-size: 1.1rem; color: var(--text); }
+.cal-weekdays, .cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--sp-2);
+}
+.cal-weekdays { margin-bottom: var(--sp-2); }
+.cal-weekdays span {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+.cal-legend { display: flex; align-items: center; gap: var(--sp-4); margin-top: var(--sp-5); font-size: 0.8rem; color: var(--text-dim); }
+.cal-legend .swatch { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.cal-legend .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+/* --- stats grid on progress page --- */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-5);
+}
+.stat-box {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  padding: var(--sp-4);
+}
+.stat-box .stat-value {
+  font-family: var(--font-mono);
+  font-size: 1.8rem;
+  color: var(--accent-green);
+}
+.stat-box .stat-label { font-size: 0.78rem; color: var(--text-dim); }
+
+/* --- chart canvas --- */
+canvas.chart { width: 100%; height: 220px; display: block; }
+
+/* --- photo gallery --- */
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--sp-3);
+}
+.photo-tile {
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  background: var(--bg);
+}
+.photo-tile img { width: 100%; height: 140px; object-fit: cover; display: block; }
+.photo-tile .photo-date {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: linear-gradient(transparent, rgba(0,0,0,0.75));
+  color: #fff; font-family: var(--font-mono); font-size: 0.68rem;
+  padding: var(--sp-3) var(--sp-2) var(--sp-1);
+}
+.photo-tile .photo-remove {
+  position: absolute; top: 4px; right: 4px;
+  background: rgba(0,0,0,0.55); color: #fff; border: none;
+  width: 20px; height: 20px; border-radius: 50%; font-size: 0.7rem; line-height: 1;
+}
+.photo-upload-row { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+
+/* --- empty state --- */
+.empty-state {
+  text-align: center;
+  padding: var(--sp-7) var(--sp-4);
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+/* -------------------------------------------------------------------------
+   7. RESPONSIVE
+   ------------------------------------------------------------------------- */
+@media (max-width: 800px) {
+  .shell { flex-direction: column; }
+  .sidebar { display: none; } /* replaced by topbar below */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border-bottom: 1px solid var(--rule);
+    padding: var(--sp-3) var(--sp-4);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .topbar .brand { margin-bottom: 0; font-size: 1.15rem; }
+  .topbar nav { display: flex; gap: var(--sp-3); font-family: var(--font-mono); font-size: 0.75rem; }
+  .page { padding: var(--sp-4); max-width: 100%; }
+  .field-row { grid-template-columns: 1fr; gap: var(--sp-1); }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}

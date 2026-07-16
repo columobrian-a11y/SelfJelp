@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>betterjoshua — Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="calendar">
+
+<div class="shell">
+  <nav class="sidebar">
+    <div class="brand">better<span>joshua</span></div>
+    <ul class="nav-links">
+      <li><a href="index.html" data-nav="today">📓 Today</a></li>
+      <li><a href="calendar.html" data-nav="calendar">🗓️ Calendar</a></li>
+      <li><a href="progress.html" data-nav="progress">📈 Progress</a></li>
+      <li><a href="settings.html" data-nav="settings">⚙️ Settings</a></li>
+    </ul>
+    <div class="sidebar-footer">Stored privately in this browser only.</div>
+  </nav>
+
+  <div class="topbar">
+    <div class="brand">better<span>joshua</span></div>
+    <nav>
+      <a href="index.html">Today</a>
+      <a href="calendar.html">Calendar</a>
+      <a href="progress.html">Progress</a>
+      <a href="settings.html">Settings</a>
+    </nav>
+  </div>
+
+  <main class="page">
+    <div class="page-header">
+      <div>
+        <h1>Colour-score calendar</h1>
+        <p style="margin:0;">Each day is stamped with a score out of 100, blended from your mood, habits, sleep and exercise. Click any day to open (or add) that entry.</p>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="cal-nav">
+        <button class="btn btn-ghost" id="prevMonthBtn">← Prev</button>
+        <div class="month-label" id="monthLabel"></div>
+        <button class="btn btn-ghost" id="nextMonthBtn">Next →</button>
+      </div>
+
+      <div class="cal-weekdays">
+        <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+      </div>
+      <div class="cal-grid" id="calGrid"><!-- filled by JS --></div>
+
+      <div class="cal-legend">
+        <span class="swatch"><span class="dot" style="background: rgb(226,102,90);"></span> Low</span>
+        <span class="swatch"><span class="dot" style="background: rgb(232,163,61);"></span> Mid</span>
+        <span class="swatch"><span class="dot" style="background: rgb(124,199,155);"></span> High</span>
+        <span class="swatch"><span class="dot" style="background: var(--surface); border: 1px dashed var(--rule);"></span> No entry</span>
+      </div>
+    </section>
+
+    <section class="card" style="display:flex; gap:32px; flex-wrap: wrap;">
+      <div>
+        <h3 style="margin-bottom:4px;">Current streak</h3>
+        <div style="font-family:var(--font-mono); font-size:1.6rem; color:var(--accent-amber);" id="streakStat">0 days</div>
+      </div>
+      <div>
+        <h3 style="margin-bottom:4px;">Days logged this month</h3>
+        <div style="font-family:var(--font-mono); font-size:1.6rem; color:var(--accent-green);" id="loggedStat">0</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="app.js"></script>
+<script>
+/* ---------------------------------------------------------------------
+   PAGE LOGIC — Calendar
+   Renders a month grid of "stamps" (see .stamp in style.css). Each
+   stamp's fill colour comes from getScoreColor(computeScore(entry)),
+   and its slight tilt from hashRotation(dateStr) — both in app.js.
+   ------------------------------------------------------------------- */
+
+let viewYear, viewMonth; // viewMonth is 0-indexed (0 = January)
+
+function initFromToday() {
+  const now = new Date();
+  viewYear = now.getFullYear();
+  viewMonth = now.getMonth();
+}
+
+function renderCalendar() {
+  const entries = loadAllEntries();
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('monthLabel').textContent = `${monthNames[viewMonth]} ${viewYear}`;
+
+  const firstOfMonth = new Date(viewYear, viewMonth, 1);
+  const startWeekday = firstOfMonth.getDay(); // 0 = Sunday
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const today = todayStr();
+
+  // Leading blanks so day 1 lands in the correct weekday column
+  for (let i = 0; i < startWeekday; i++) {
+    const blank = document.createElement('div');
+    blank.className = 'stamp outside';
+    grid.appendChild(blank);
+  }
+
+  let loggedCount = 0;
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(viewYear, viewMonth, day);
+    const dateStr = toDateStr(d);
+    const entry = entries[dateStr];
+    const score = computeScore(entry);
+    if (score !== null) loggedCount++;
+
+    const stamp = document.createElement('a');
+    stamp.href = `index.html?date=${dateStr}`;
+    stamp.className = 'stamp' + (score === null ? ' empty' : '') + (dateStr === today ? ' today' : '');
+    if (score !== null) {
+      stamp.style.setProperty('--stamp-color', getScoreColor(score));
+      stamp.style.setProperty('--stamp-rotate', hashRotation(dateStr));
+    }
+    stamp.innerHTML = `
+      <span class="day-num">${day}</span>
+      <span class="day-score">${score === null ? '·' : score}</span>
+    `;
+    stamp.title = score === null ? `${dateStr} — no entry yet` : `${dateStr} — score ${score}/100`;
+    grid.appendChild(stamp);
+  }
+
+  document.getElementById('loggedStat').textContent = loggedCount;
+  document.getElementById('streakStat').textContent = `${currentStreak(entries)} day${currentStreak(entries) === 1 ? '' : 's'}`;
+}
+
+document.getElementById('prevMonthBtn').addEventListener('click', () => {
+  viewMonth--;
+  if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+  renderCalendar();
+});
+document.getElementById('nextMonthBtn').addEventListener('click', () => {
+  viewMonth++;
+  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  renderCalendar();
+});
+
+initFromToday();
+renderCalendar();
+</script>
+</body>
+</html>
